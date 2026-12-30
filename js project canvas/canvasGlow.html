@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Canvas</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14122b; color: #f2f0ff; font-family: "Avenir Next", system-ui, sans-serif; }
+  main { max-width: 1100px; margin: auto; padding: 16px; }
+  h1 { margin: 0 0 4px; }
+  #status { margin: 0 0 12px; min-height: 1.4em; }
+  .stage { position: relative; background: #000; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; }
+  video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  video { transform: scaleX(-1); }
+  .tools { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 14px; }
+  .color { width: 38px; height: 38px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+  .color[aria-pressed="true"] { border-color: #fff; transform: scale(1.15); }
+  button.act { padding: 9px 16px; border: 0; border-radius: 8px; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Air Canvas</h1>
+  <p id="status" role="status">Memuat model…</p>
+  <div class="stage">
+    <video id="video" autoplay muted playsinline></video>
+    <canvas id="draw"></canvas>
+    <canvas id="hud"></canvas>
+  </div>
+  <div class="tools">
+    <span id="colors"></span>
+    <label>Tebal <input id="size" type="range" min="2" max="30" value="8"></label>
+    <button class="act" id="clear">Hapus semua</button>
+    <button class="act" id="save">Simpan PNG</button>
+  </div>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const video = $('video'), draw = $('draw'), hud = $('hud');
+const dctx = draw.getContext('2d'), hctx = hud.getContext('2d');
+const status = t => { if ($('status').textContent !== t) $('status').textContent = t; };
+
+let color = '#00f5ff';
+[['#00f5ff','Cyan neon'],['#ff3b4e','Merah'],['#ffe135','Kuning'],['#39ff6a','Hijau']].forEach(([c, name], i) => {
+  const b = document.createElement('button');
+  b.className = 'color';
+  b.style.background = c;
+  b.setAttribute('aria-label', name);
+  b.setAttribute('aria-pressed', i === 0);
+  b.onclick = () => {
+    color = c;
+    document.querySelectorAll('.color').forEach(x => x.setAttribute('aria-pressed', x === b));
+  };
+  $('colors').append(b, ' ');
+});
+
+$('clear').onclick = () => dctx.clearRect(0, 0, draw.width, draw.height);
+$('save').onclick = () => {
+  const out = document.createElement('canvas');
+  out.width = draw.width; out.height = draw.height;
+  const c = out.getContext('2d');
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, out.width, out.height);
+  c.drawImage(draw, 0, 0);
+  const a = document.createElement('a');
+  a.download = 'air-canvas.png';
+  a.href = out.toDataURL('image/png');
+  a.click();
+};
+
+// Ambang pinch relatif terhadap ukuran telapak (ubah jika terlalu sensitif)
+const PINCH_ON = 0.25, PINCH_OFF = 0.38;
+// 0 = sangat halus tapi lambat, 1 = tanpa smoothing
+const SMOOTH = 0.45;
+
+let landmarker, lastTime = -1;
+const hands = new Map(); // status terpisah untuk tiap tangan
+
+function process(hand, state) {
+  const w = hud.width, h = hud.height;
+  const p = i => ({ x: (1 - hand[i].x) * w, y: hand[i].y * h });
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const thumb = p(4), index = p(8);
+  const ratio = dist(thumb, index) / dist(p(0), p(9));
+  const was = state.pinching;
+  const pinching = state.pinching = was ? ratio < PINCH_OFF : ratio < PINCH_ON;
+
+  const raw = { x: (thumb.x + index.x) / 2, y: (thumb.y + index.y) / 2 };
+  const prev = state.point;
+  const point = state.point = prev
+    ? { x: prev.x + (raw.x - prev.x) * SMOOTH, y: prev.y + (raw.y - prev.y) * SMOOTH }
+    : raw;
+
+  if (pinching) {
+    const from = was && prev ? prev : point;
+    dctx.strokeStyle = color;
+    dctx.lineWidth = $('size').value;
+    dctx.lineCap = dctx.lineJoin = 'round';
+    dctx.shadowColor = color;
+    dctx.shadowBlur = 20;
+    dctx.beginPath();
+    dctx.moveTo(from.x, from.y);
+    dctx.lineTo(point.x, point.y);
+    dctx.stroke();
+  }
+
+  // Neon glow untuk kerangka, titik, dan kursor
+  hctx.shadowColor = color;
+  hctx.shadowBlur = 15;
+
+  // Kerangka tangan: garis antar titik, lalu 21 titik
+  const bones = [[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]];
+  hctx.strokeStyle = color;
+  hctx.lineWidth = 2;
+  for (const bone of bones) {
+    hctx.beginPath();
+    bone.forEach(i => hctx.lineTo(p(i).x, p(i).y));
+    hctx.stroke();
+  }
+  for (let i = 0; i < 21; i++) {
+    const tip = i === 4 || i === 8;
+    hctx.fillStyle = tip ? '#ff2bd6' : '#fff';
+    hctx.beginPath();
+    hctx.arc(p(i).x, p(i).y, tip ? 9 : 5, 0, Math.PI * 2);
+    hctx.fill();
+  }
+
+  hctx.strokeStyle = hctx.fillStyle = color;
+  hctx.lineWidth = 3;
+  hctx.beginPath();
+  hctx.arc(point.x, point.y, Math.max($('size').value / 2, 8), 0, Math.PI * 2);
+  pinching ? hctx.fill() : hctx.stroke();
+}
+
+function loop() {
+  if (video.currentTime !== lastTime) {
+    lastTime = video.currentTime;
+    const result = landmarker.detectForVideo(video, performance.now());
+    hctx.clearRect(0, 0, hud.width, hud.height);
+    const seen = new Set();
+    result.landmarks.forEach((hand, i) => {
+      let key = result.handedness[i][0].categoryName;
+      if (seen.has(key)) key += i;
+      seen.add(key);
+      if (!hands.has(key)) hands.set(key, { pinching: false, point: null, lost: 0 });
+      const state = hands.get(key);
+      state.lost = 0;
+      process(hand, state);
+    });
+    for (const [key, state] of hands) {
+      if (!seen.has(key) && ++state.lost > 4) hands.delete(key);
+    }
+    if (hands.size) {
+      const active = [...hands.values()].some(h => h.pinching);
+      status(active ? 'Sedang menggambar' : 'Cubit jempol dan telunjuk untuk menggambar');
+    } else {
+      status('Arahkan tangan ke kamera');
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+async function start() {
+  const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const { FilesetResolver, HandLandmarker } = await import(`${CDN}/vision_bundle.mjs`);
+  const files = await FilesetResolver.forVisionTasks(`${CDN}/wasm`);
+  landmarker = await HandLandmarker.createFromOptions(files, {
+    baseOptions: {
+      modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+      delegate: 'GPU'
+    },
+    runningMode: 'VIDEO',
+    numHands: 2
+  });
+
+  status('Izinkan akses kamera…');
+  video.srcObject = await navigator.mediaDevices.getUserMedia({
+    video: { width: { ideal: 1280 }, height: { ideal: 720 } }
+  });
+  await video.play();
+  draw.width = hud.width = video.videoWidth;
+  draw.height = hud.height = video.videoHeight;
+  document.querySelector('.stage').style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+  loop();
+}
+
+start().catch(e => {
+  console.error(e);
+  status(e.name === 'NotAllowedError'
+    ? 'Kamera ditolak. Izinkan di pengaturan browser, lalu muat ulang.'
+    : `Gagal memulai: ${e.message}. Cek internet dan buka lewat http://localhost.`);
+});
+</script>
+</body>
+</html>

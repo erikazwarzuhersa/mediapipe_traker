@@ -1,0 +1,130 @@
+Received: from 398721038863
+	named unknown
+	by gmailapi.google.com
+	with HTTPREST;
+	Tue, 29 Dec 2026 17:51:43 -0500
+Received: from 398721038863
+	named unknown
+	by gmailapi.google.com
+	with HTTPREST;
+	Tue, 29 Dec 2026 17:51:30 -0500
+Date: Tue, 29 Dec 2026 17:51:43 -0500
+To: z.jejakkaki@gmail.com
+Message-Id: <CAE11yEJ2x1zUUA4QboWjR8YKrfTdxjsF+bENuwLnq_U3H7-EsA@mail.gmail.com>
+Subject: PRD Air Canvas (Web-Based Virtual Drawing)
+MIME-Version: 1.0
+Content-Type: multipart/alternative; 
+	boundary="----=_Part_53366_1075119138.1798584690461"
+From: Erik Azwar Zuhersa <erikazwarz@gmail.com>
+
+------=_Part_53366_1075119138.1798584690461
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+<message-content><h1>Product Requirements Document (PRD): Air Canvas</h1>
+<h2>1. Ringkasan Proyek</h2>
+<ul>
+<li><strong>Nama Proyek:</strong> Air Canvas (Lukis di Udara)</li>
+<li><strong>Tujuan:</strong> Membuat aplikasi web ringan yang memungkinkan =
+pengguna menggambar di layar hanya dengan menggerakkan jari di depan webcam=
+, tanpa perlu menginstal aplikasi tambahan.</li>
+<li><strong>Target Pengguna:</strong> Pemula yang belajar <em>computer visi=
+on</em> berbasis web, atau untuk demo visual interaktif sederhana.</li>
+</ul>
+<h2>2. Ruang Lingkup &amp; Fitur Utama (MVP)</h2>
+<p>Untuk tahap awal agar cepat selesai, fitur dibatasi pada hal-hal esensia=
+l berikut:</p>
+<ol>
+<li><strong>Akses Kamera Real-time:</strong> Menampilkan <em>feed</em> webc=
+am di layar dengan efek cermin (<em>mirror/flip horizontal</em>) agar gerak=
+an tangan terasa natural.</li>
+<li><strong>Deteksi Tangan (Hand Tracking):</strong> Melacak posisi ujung j=
+ari telunjuk (titik ke-8) dan ujung jempol (titik ke-4) menggunakan <strong=
+>MediaPipe Hand Landmarker</strong>.</li>
+<li><strong>Logika Menggambar (Pinch-to-Draw):</strong><ul>
+<li><strong>Mulai menggambar:</strong> Saat jarak jempol dan telunjuk dekat=
+ (<em>pinch</em>).</li>
+<li><strong>Berhenti menggambar:</strong> Saat jempol dan telunjuk dibuka/m=
+enjauh.</li>
+</ul>
+</li>
+<li><strong>Kontrol Dasar (UI):</strong><ul>
+<li>Pilihan warna kuas (minimal 3=E2=80=934 warna, misalnya: Neon Cyan, Mer=
+ah, Kuning, Hijau).</li>
+<li>Pengaturan ketebalan garis.</li>
+<li>Tombol <strong>Clear Canvas</strong> (Hapus semua coretan) dan <strong>=
+Save Image</strong> (Unduh hasil gambar sebagai file <code>.png</code>).</l=
+i>
+</ul>
+</li>
+</ol>
+<h2>3. Spesifikasi Teknis (Tech Stack)</h2>
+<ul>
+<li><strong>Frontend:</strong> HTML5, CSS3, Vanilla JavaScript (ES6+).</li>
+<li><strong>Rendering:</strong> HTML5 <code>&lt;canvas&gt;</code> 2D (dibua=
+t dua layer: satu untuk video/indikator tangan, satu lagi khusus untuk gore=
+san kuas agar tidak ikut terhapus saat layar di-<em>refresh</em> per frame)=
+.</li>
+<li><strong>AI / Tracking Library:</strong> <strong>MediaPipe Tasks Vision<=
+/strong> (di-import via CDN agar tidak perlu instalasi Node.js/npm).</li>
+<li><strong>Lingkungan Eksekusi:</strong> Browser modern (Chrome, Edge, Saf=
+ari) via <code>localhost</code> atau HTTPS (syarat wajib browser untuk meng=
+akses izin webcam).</li>
+</ul>
+<h2>4. Alur Kerja Sistem (System Flow)</h2>
+<ol>
+<li>Pengguna membuka halaman web =E2=86=92 Browser meminta izin akses webca=
+m.</li>
+<li>Webcam aktif =E2=86=92 MediaPipe memproses setiap <em>frame</em> video =
+untuk mencari koordinat 21 titik tangan.</li>
+<li>Sistem menghitung jarak Euclidean antara titik <strong>4 (jempol)</stro=
+ng> dan titik <strong>8 (telunjuk)</strong>:
+<code>d =3D \sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}</code>
+<ul>
+<li>Jika d &lt; \text{ambang\_batas}: status <code>isDrawing =3D true</code=
+>, gambar garis dari koordinat sebelumnya ke koordinat telunjuk saat ini di=
+ <em>Canvas Gambar</em>.</li>
+<li>Jika d \ge \text{ambang\_batas}: status <code>isDrawing =3D false</code=
+>, reset koordinat sebelumnya.</li>
+</ul>
+</li>
+<li>Proses berulang terus menerus menggunakan <code>requestAnimationFrame()=
+</code>.</li>
+</ol>
+<h2>5. Kriteria Keberhasilan (Acceptance Criteria)</h2>
+<ul>
+<li>Kamera dapat tampil lancar tanpa <em>lag</em> berlebih di laptop standa=
+r.</li>
+<li>Garis yang digambar terasa mulus (tidak patah-patah atau loncat-loncat)=
+.</li>
+<li>Gerakan <em>pinch</em> terdeteksi dengan akurat tanpa terlalu sensitif.=
+</li>
+<li>Hasil gambar dapat diunduh dalam format PNG dengan sekali klik.</li>
+</ul>
+<h2>6. Ide Pengembangan Selanjutnya (Fase 2)</h2>
+<ul>
+<li>Mengubah warna dengan mengarahkan jari ke palet virtual di bagian atas =
+layar (tanpa klik mouse).</li>
+<li>Menambahkan efek <strong>neon glow</strong> (<code>shadowBlur</code> di=
+ Canvas) untuk tampilan visual yang lebih menarik.</li>
+<li>Menambahkan gestur penghapus (misal: membuka seluruh telapak tangan).</=
+li>
+</ul>
+<h2>7. Referensi &amp; Kata Kunci Tutorial</h2>
+<ul>
+<li><strong>Dokumentasi Resmi Google MediaPipe:</strong> <code>MediaPipe Ha=
+nd Landmarker JavaScript web guide</code></li>
+<li><strong>YouTube (Praktik Langkah demi Langkah):</strong><ul>
+<li><code>&quot;Air Canvas using MediaPipe JavaScript&quot;</code></li>
+<li><code>&quot;Virtual Painter MediaPipe Hand Tracking HTML JS&quot;</code=
+></li>
+<li><code>&quot;Draw in the air webcam JavaScript tutorial&quot;</code></li=
+>
+</ul>
+</li>
+<li><strong>Dasar HTML5 Canvas:</strong> <code>HTML5 Canvas drawing app Jav=
+aScript tutorial</code> (fokus pada fungsi <code>beginPath()</code>, <code>=
+moveTo()</code>, dan <code>lineTo()</code>).</li>
+</ul>
+</message-content>
+------=_Part_53366_1075119138.1798584690461--

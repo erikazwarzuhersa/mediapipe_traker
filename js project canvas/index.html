@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <h2 id="status">Terbuka</h2>
+<div style="position: relative; width: 680px; transform: scaleX(-1)">
+  <video id="video" autoplay muted playsinline style="width: 100%; display: block"></video>
+  <canvas id="gambar" style="position: absolute; top: 0; left: 0; width: 100%"></canvas>
+  <canvas id="hud" style="position: absolute; top: 0; left: 0; width: 100%"></canvas>
+</div>
+
+    <p> Warna: <input type="color" id="warna" value="#00ffff">
+         <button id="hapus">Hapus semua</button>
+         <button id="simpan">Simpan PNG</button>
+    </p>
+
+    <script type="module">
+    import { FilesetResolver, HandLandmarker } from
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+    const video = document.getElementById('video');
+    const hud = document.getElementById('hud');
+    const ctx = hud.getContext('2d');
+
+    // 1. Siapkan model AI
+    const files = await FilesetResolver.forVisionTasks(
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const detector = await HandLandmarker.createFromOptions(files, {
+      baseOptions: {
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+        delegate: 'GPU'
+      },
+      runningMode: 'VIDEO',
+      numHands: 1
+    });
+
+    // 2. Nyalakan kamera
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: true });
+    await video.play();
+    hud.width = video.videoWidth;
+    hud.height = video.videoHeight;
+
+        const statusEl = document.getElementById('status');
+
+    function jarak(a, b) {
+    // ubah ke piksel dulu, lalu pakai rumus Pythagoras
+    const dx = (a.x - b.x) * hud.width;
+    const dy = (a.y - b.y) * hud.height;
+    return Math.hypot(dx, dy);
+    }
+
+    // 3. Ulangi terus: deteksi, lalu gambar titik
+
+    const gambar = document.getElementById('gambar');
+    const gctx = gambar.getContext('2d');
+    gambar.width = video.videoWidth;
+    gambar.height = video.videoHeight;
+
+            const warna = document.getElementById('warna');
+
+            document.getElementById('hapus').onclick = () => {
+            gctx.clearRect(0, 0, gambar.width, gambar.height);
+            };
+
+            document.getElementById('simpan').onclick = () => {
+            const hasilAkhir = document.createElement('canvas');
+            hasilAkhir.width = gambar.width;
+            hasilAkhir.height = gambar.height;
+            const c = hasilAkhir.getContext('2d');
+
+            c.fillStyle = 'black';                 // latar hitam
+            c.fillRect(0, 0, gambar.width, gambar.height);
+            c.translate(gambar.width, 0);          // balik seperti cermin
+            c.scale(-1, 1);
+            c.drawImage(gambar, 0, 0);
+
+            const link = document.createElement('a');
+            link.download = 'lukisan.png';
+            link.href = hasilAkhir.toDataURL('image/png');
+            link.click();
+            };
+
+    let sebelumnya = null; // posisi kuas di frame sebelumnya
+   function loop() {
+  const hasil = detector.detectForVideo(video, performance.now());
+  ctx.clearRect(0, 0, hud.width, hud.height);
+
+  for (const tangan of hasil.landmarks) {
+    // A. gambar 21 titik
+    for (const titik of tangan) {
+      ctx.fillStyle = 'cyan';
+      ctx.beginPath();
+      ctx.arc(titik.x * hud.width, titik.y * hud.height, 5, 0, Math.PI * 2);
+      ctx.fill();
+    } // <- loop titik selesai di sini
+
+    // B. cek cubitan, cukup sekali per tangan
+    const rasio = jarak(tangan[4], tangan[8]) / jarak(tangan[0], tangan[9]);
+    const mencubit = rasio < 0.3;
+    statusEl.textContent = mencubit ? 'Mencubit ✏️' : 'Terbuka ✋';
+
+    if (mencubit) {
+      const sekarang = {
+        x: (tangan[4].x + tangan[8].x) / 2 * hud.width,
+        y: (tangan[4].y + tangan[8].y) / 2 * hud.height
+      };
+      if (sebelumnya) {
+        gctx.strokeStyle = warna.value;
+        gctx.shadowColor = warna.value;
+        gctx.shadowBlur = 20;
+        gctx.lineWidth = 8;
+        gctx.lineCap = 'round';
+        gctx.beginPath();
+        gctx.moveTo(sebelumnya.x, sebelumnya.y);
+        gctx.lineTo(sekarang.x, sekarang.y);
+        gctx.stroke();
+      }
+      sebelumnya = sekarang;
+    } else {
+      sebelumnya = null;
+    }
+  }
+
+  if (hasil.landmarks.length === 0) sebelumnya = null;
+  requestAnimationFrame(loop);
+}
+    loop();
+  </script>
+</body>
+</html>
