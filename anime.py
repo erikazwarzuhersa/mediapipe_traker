@@ -9,7 +9,7 @@ from mediapipe.tasks.python import vision
 # Model anime (diunduh otomatis saat pertama kali)
 device = "mps" if torch.backends.mps.is_available() else "cpu"
 model = torch.hub.load("bryandlee/animegan2-pytorch:main", "generator",
-                       pretrained="face_paint_512_v2", trust_repo=True).to(device).eval()
+                       pretrained="paprika", trust_repo=True).to(device).eval()
 
 opsi = vision.HandLandmarkerOptions(
     base_options=python.BaseOptions(

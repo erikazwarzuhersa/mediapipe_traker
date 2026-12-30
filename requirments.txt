@@ -3,3 +3,10 @@ mediapipe
 numpy
 torch
 torchvision
+
+
+model ai:
+
+pretrained="face_paint_512_v1"   # gaya wajah versi lama
+pretrained="paprika"             # seperti lukisan film anime
+pretrained="celeba_distill"      # gaya wajah yang berbeda
