@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gesture Synth</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎹</text></svg>" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <video id="webcam" autoplay playsinline hidden></video>
+  <canvas id="output_canvas"></canvas>
+
+  <!-- Layar Awal -->
+  <div id="startOverlay" class="start-overlay">
+    <button id="startBtn" class="btn-start">Mulai Kamera & Audio</button>
+  </div>
+
+  <!-- HUD Kiri Atas -->
+  <div class="hud-left" id="hudLeft" style="display: none;">
+    <div class="control-stack">
+      <select id="keySelect" class="dark-pill select-small" title="Pilih Nada Dasar">
+        <option value="A">Nada: A</option>
+        <option value="A#">Nada: A#/Bb</option>
+        <option value="B">Nada: B</option>
+        <option value="C" selected>Nada: C</option>
+        <option value="C#">Nada: C#/Db</option>
+        <option value="D">Nada: D</option>
+        <option value="D#">Nada: D#/Eb</option>
+        <option value="E">Nada: E</option>
+        <option value="F">Nada: F</option>
+        <option value="F#">Nada: F#/Gb</option>
+        <option value="G">Nada: G</option>
+        <option value="G#">Nada: G#/Ab</option>
+      </select>
+
+      <select id="presetSelect" class="dark-pill" title="Pilih Jenis Suara">
+        <option value="warm">Synth Hangat</option>
+        <option value="bright">Synth Cerah</option>
+        <option value="retro">Synth Retro</option>
+        <option value="dreamy">Synth Melamun ✨</option>
+      </select>
+
+      <button id="toggleGuideBtn" class="dark-pill btn-guide">Tutup Panduan</button>
+    </div>
+
+    <!-- Panel Panduan Tangan Kiri -->
+    <div id="leftGuideBox" class="guide-card">
+      <div class="guide-title">Tangan Kiri</div>
+      <div id="degreeList" class="degree-list">
+        <!-- Diisi otomatis sesuai nada dasar -->
+      </div>
+      <div class="tilt-footer">
+        <div class="tilt-item">
+          <span class="hand-icon">🫳</span>
+          <span>Minor</span>
+        </div>
+        <div class="tilt-item">
+          <span class="hand-icon">🫴</span>
+          <span>Mayor</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD Kanan Atas -->
+  <div class="hud-right" id="hudRight" style="display: none;">
+    <!-- Visualisasi Bar Volume -->
+    <div class="volume-meter" id="volumeMeter" title="Tingkat Volume">
+      <div class="vol-bar"></div>
+      <div class="vol-bar"></div>
+      <div class="vol-bar"></div>
+      <div class="vol-bar"></div>
+      <div class="vol-bar active"></div>
+      <div class="vol-bar active"></div>
+    </div>
+
+    <!-- Panel Panduan Tangan Kanan -->
+    <div id="rightGuideBox" class="guide-card">
+      <div class="guide-title">Tangan Kanan</div>
+      <div class="voicing-list">
+        <div class="guide-row"><span class="hand-icon">☝️</span><span>Dasar</span></div>
+        <div class="guide-row"><span class="hand-icon">✌️</span><span>Inversi 1</span></div>
+        <div class="guide-row"><span class="hand-icon">🤟</span><span>Mayor 7</span></div>
+        <div class="guide-row"><span class="hand-icon">🖖</span><span>Dom 7</span></div>
+      </div>
+      <div class="tilt-footer">
+        <div class="tilt-item">
+          <span class="hand-icon">👍</span>
+          <span>Rendah</span>
+        </div>
+        <div class="tilt-item">
+          <span class="hand-icon">✊</span>
+          <span>Tinggi</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD Bawah Tengah: Indikator Akor & Nada -->
+  <div class="hud-bottom">
+    <div id="chordDisplay" class="chord-display">— —</div>
+    <div id="notesDisplay" class="notes-display"></div>
+  </div>
+
+  <!-- Pojok Kiri Bawah: Tombol Mode 1 Tangan -->
+  <div class="corner-bottom-left">
+    <button id="modeToggleBtn" class="circle-btn" title="Ganti Mode 1 Tangan / 2 Tangan">⇄</button>
+    <span id="modeStatusText" class="mode-badge">Mode 2 Tangan</span>
+  </div>
+
+  <!-- Pojok Kanan Bawah: Kredit -->
+  <div class="corner-bottom-right">
+    <div>terinspirasi dari</div>
+    <div>@indecisive.eric</div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

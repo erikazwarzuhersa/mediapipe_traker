@@ -1,0 +1,272 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+body {
+  background: #18181b;
+  color: #e4e4e7;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+}
+
+#output_canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  transform: scaleX(-1); /* Mirror tampilan kamera */
+  z-index: 1;
+}
+
+/* Layar Awal */
+.start-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 15, 18, 0.75);
+  z-index: 50;
+}
+
+.btn-start {
+  background: #f59e0b;
+  color: #18181b;
+  border: none;
+  padding: 14px 28px;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.btn-start:hover {
+  transform: scale(1.04);
+}
+
+/* HUD Kiri & Kanan */
+.hud-left {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hud-right {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.control-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.dark-pill {
+  background: rgba(24, 24, 27, 0.85);
+  color: #f59e0b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  outline: none;
+  min-width: 115px;
+}
+
+.select-small {
+  min-width: 68px;
+}
+
+.btn-guide {
+  text-align: left;
+}
+
+/* Kartu Panduan Kiri & Kanan */
+.guide-card {
+  background: rgba(24, 24, 27, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: 108px;
+  font-size: 0.72rem;
+  color: #a1a1aa;
+}
+
+.guide-title {
+  text-align: center;
+  font-size: 0.68rem;
+  color: #71717a;
+  margin-bottom: 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.degree-list,
+.voicing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.guide-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.note-roman {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.note-label {
+  color: #e4e4e7;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.roman-label {
+  color: #71717a;
+  font-size: 0.62rem;
+}
+
+.hand-icon {
+  font-size: 1rem;
+  filter: sepia(1) saturate(3) hue-rotate(-15deg);
+}
+
+.tilt-footer {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: space-between;
+  text-align: center;
+  font-size: 0.62rem;
+}
+
+.tilt-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Volume Meter Kanan Atas */
+.volume-meter {
+  background: rgba(24, 24, 27, 0.85);
+  padding: 8px 10px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 68px;
+}
+
+.vol-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 0.1s ease;
+}
+
+.vol-bar.active {
+  background: #f59e0b;
+}
+
+/* Indikator Akor & Nada Bawah Tengah */
+.hud-bottom {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  text-align: center;
+  pointer-events: none;
+}
+
+.chord-display {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #f59e0b;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+.notes-display {
+  margin-top: 6px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.note-tag {
+  background: rgba(24, 24, 27, 0.8);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* Pojok Kiri & Kanan Bawah */
+.corner-bottom-left {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.circle-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(24, 24, 27, 0.85);
+  color: #e4e4e7;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.mode-badge {
+  font-size: 0.7rem;
+  color: #a1a1aa;
+  background: rgba(24, 24, 27, 0.7);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.corner-bottom-right {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 20;
+  text-align: right;
+  font-size: 0.68rem;
+  color: #a1a1aa;
+  line-height: 1.3;
+}
